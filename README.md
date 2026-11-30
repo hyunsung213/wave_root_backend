@@ -9,7 +9,6 @@
 
 - **기간:** 2026.07.18 – 2026.11.13
 - **형태:** 개인 프로젝트 · 대외활동
-- **내 역할:** 백엔드·프론트엔드·RDK X5 장치 서비스 전체 담당, 커밋 83/83
 - **진행 상태:** 동작하는 프로토타입
 - **저장소:** [wave_root_backend](https://github.com/hyunsung213/wave_root_backend) (백엔드) · [wave_root_client](https://github.com/hyunsung213/wave_root_client) (프론트엔드)
 - **배포:** https://wave-root-client.vercel.app
