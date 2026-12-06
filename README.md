@@ -1,7 +1,7 @@
 # Smart Farm Backend
 
 <!-- portfolio:features:start -->
-## Wave-Lab rootWeb (싹키워) — 식물 분양·실시간 영상 스마트팜 앱
+## 소셜 식물 키우기 웹 — 식물 분양·실시간 영상 스마트팜 앱
 
 > 스마트팜 작물을 분양받아 카메라 영상으로 지켜보고 성장 기록·급수 요청을 하는 모바일 웹 서비스임
 
