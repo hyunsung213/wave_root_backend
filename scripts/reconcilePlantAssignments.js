@@ -66,7 +66,7 @@ async function readRdkJson(pathname, dependencies) {
 }
 
 async function loadSnapshots(dependencies) {
-  const { rdkStreamBaseUrl, rdkStreamAdminKey, rdkAssignmentTimeoutMs } = dependencies.getEnv();
+  const { rdkStreamBaseUrl, rdkStreamAdminKey } = dependencies.getEnv();
   if (!rdkStreamBaseUrl || !rdkStreamAdminKey) {
     throw new Error('RDK_STREAM_BASE_URL and RDK_STREAM_ADMIN_KEY are required to verify live assignments.');
   }
@@ -193,8 +193,7 @@ async function reconcilePlantAssignments(options, overrides = {}) {
         plantId: String(plant._id),
         orderId: plant.orderId ? String(plant.orderId) : null,
         rdkCameraId: plant.rdkCameraId,
-        rdkZone: plant.rdkZone,
-        orderId: plant.orderId ? String(plant.orderId) : null
+        rdkZone: plant.rdkZone
       })),
       rdkAssignments: previousAssignments
     };

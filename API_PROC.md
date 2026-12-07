@@ -27,10 +27,10 @@ JWT_SECRET=<긴 랜덤 문자열>
 JWT_EXPIRES_IN=7d
 
 # 백엔드 서버(현재 개발 PC 예시)
-PUBLIC_BASE_URL=http://100.71.47.115:5000
+PUBLIC_BASE_URL=http://<tailscale-dev-ip>:5000
 
 # RDK X5 (Tailscale 주소; LAN 주소는 현장 네트워크 기준)
-RDK_STREAM_BASE_URL=http://100.90.42.36:5001
+RDK_STREAM_BASE_URL=http://<tailscale-rdk-ip>:5001
 RDK_STREAM_ADMIN_KEY=<스트림 할당 관리자 키>
 RDK_CAMERA_TIMEOUT_MS=12000
 RDK_ASSIGNMENT_TIMEOUT_MS=30000
@@ -66,9 +66,9 @@ EVENT_UPLOAD_DIR=./uploads/events
 
 | 장비 | 주소 | 확인할 경로 |
 | --- | --- | --- |
-| 백엔드 PC | Tailscale `100.71.47.115` | `http://100.71.47.115:5000/health` |
-| RDK X5 | Tailscale `100.90.42.36` | 카메라·센서 할당 `:5001`; 센서 스냅샷은 백엔드로 outbound 전송. 구형 급수/UART `:5000` 서비스는 현재 비활성화 |
-| Raspberry Pi Y-Farm | Tailscale `100.106.3.108` (주소 재확인 필요) | 서보·센서 상태 `:8765`; 센서 브리지 `127.0.0.1:8766`; 영상 게이트웨이 `:8767` |
+| 백엔드 PC | Tailscale `<tailscale-dev-ip>` | `http://<tailscale-dev-ip>:5000/health` |
+| RDK X5 | Tailscale `<tailscale-rdk-ip>` | 카메라·센서 할당 `:5001`; 센서 스냅샷은 백엔드로 outbound 전송. 구형 급수/UART `:5000` 서비스는 현재 비활성화 |
+| Raspberry Pi Y-Farm | Tailscale `<tailscale-pi-ip>` (주소 재확인 필요) | 서보·센서 상태 `:8765`; 센서 브리지 `127.0.0.1:8766`; 영상 게이트웨이 `:8767` |
 | C110 카메라 | LTE/T P-Link LAN 주소를 현장 입력 | `config/main.json`의 `cameras[].host` |
 
 Render는 `PUBLIC_BASE_URL`이 없으면 `RENDER_EXTERNAL_URL`을 사용합니다. Render에서 RDK 사설 주소로 나가는 연결은 `RDK_HTTP_PROXY_HOSTPORT`에 설정한 내부 Tailscale 프록시를 통과해야 합니다. 센서 데이터는 RDK가 백엔드로 보내므로 센서 조회 API에서 RDK로 직접 접속하지 않습니다.
@@ -304,7 +304,7 @@ PI_SENSOR_STALE_SECONDS=7
 
 현재 상태 확인은 `GET http://<Pi-IP>:8765/api/status`, 실제 서보 요청 전 검증은 `/api/web/admin/pi/status`를 사용합니다. Pi SSH 터널을 쓸 경우 `ssh -N -L 127.0.0.1:8765:<Pi-IP>:8765 <user>@<Pi-IP>`로 포트를 전달하고 `PI_CONTROL_BASE_URL=http://127.0.0.1:8765`로 설정할 수 있습니다. 로컬 백엔드가 동작하는 PC에서 `GET /api/status`를 먼저 확인하고, 이후 사용자 JWT로 식물 센서 API를 검증합니다. 실제 모터 이동은 관리자가 명시적으로 확인 후 눌러야 하며, 테스트 자동화는 실제 GPIO 대신 mock 서버를 사용합니다.
 
-2026-11-11 실환경 연결 확인에서는 현재 문서의 Pi Tailscale 주소 `100.106.3.108:8765`가 5초 내 응답하지 않았고, 로컬 `.env`에도 `PI_CONTROL_*` 설정이 없었습니다. 따라서 아래 테스트는 mock Pi HTTP 서버를 이용한 백엔드 계약 검증이며, 실 Pi 센서 수신·서보 이동은 아직 현장에서 확인되지 않았습니다. Pi 주소/서비스와 백엔드의 Tailscale 경로를 확인하고 환경변수를 설정한 뒤 재검증해야 합니다.
+2026-11-11 실환경 연결 확인에서는 현재 문서의 Pi Tailscale 주소 `<tailscale-pi-ip>:8765`가 5초 내 응답하지 않았고, 로컬 `.env`에도 `PI_CONTROL_*` 설정이 없었습니다. 따라서 아래 테스트는 mock Pi HTTP 서버를 이용한 백엔드 계약 검증이며, 실 Pi 센서 수신·서보 이동은 아직 현장에서 확인되지 않았습니다. Pi 주소/서비스와 백엔드의 Tailscale 경로를 확인하고 환경변수를 설정한 뒤 재검증해야 합니다.
 
 센서 이력의 10분 평균 로그는 기존처럼 RDK가 `POST /api/rdk/logs`로 별도 전송합니다. 실시간 화면 스냅샷과 평균 로그는 서로 다른 용도입니다.
 
@@ -324,7 +324,7 @@ GET /api/web/admin/bed-layout
 
 카메라 목록 API는 RDK 영상 영역 전체 `zoneIds`, 현재 가용 `zones`, 재배 배치의 셀별 `cropHints`를 포함합니다. RDK 가용 목록이 실패해도 재배 배치 저장/조회에는 영향이 없습니다.
 
-엄격 식물 할당 재매칭은 `node scripts/reconcilePlantAssignments.js`로 MongoDB와 RDK 할당을 읽기 전용 대조하고 dry-run합니다. `BedLayout`의 동일 `productId` 셀만 대상으로 삼으며 주문 식물은 연결된 `Order.productId`, 데모 식물은 카탈로그 작물명과 정확히 일치할 때만 연결합니다. 이름 유사성/작물 계열은 사용하지 않습니다. RDK `zoneIds`에 없는 칸과 정확한 관리자 작물 배치가 없는 식물은 미배정으로 계획합니다. dry-run의 모든 결과를 검토한 뒤에만 `--apply --confirm-plan <planHash>`로 해당 계획을 적용합니다. 적용 전 MongoDB/RDK의 기존 식물 ID·카메라·영역 집합은 같아야 하며, 불일치·계획 hash 변경·RDK CAS 충돌 시 작업을 거부합니다. 적용은 0600 백업 파일을 먼저 남기며 실패 시 양쪽 저장소 롤백을 시도합니다. RDK `GET /api/assignments` 및 `PUT /api/assignments/reconcile`는 `X-Admin-Key`로 보호됩니다. RDK 코드는 2026-10-27 `100.90.42.36:5001`의 `smartfarm-main.service`에 배포했으며, 서비스 active·`/api/availability` HTTP 200·비인증 `/api/assignments` HTTP 401을 확인했습니다. 실제 MongoDB/SQLite 식물 할당 변경이나 실데이터 reconciliation은 수행하지 않았습니다.
+엄격 식물 할당 재매칭은 `node scripts/reconcilePlantAssignments.js`로 MongoDB와 RDK 할당을 읽기 전용 대조하고 dry-run합니다. `BedLayout`의 동일 `productId` 셀만 대상으로 삼으며 주문 식물은 연결된 `Order.productId`, 데모 식물은 카탈로그 작물명과 정확히 일치할 때만 연결합니다. 이름 유사성/작물 계열은 사용하지 않습니다. RDK `zoneIds`에 없는 칸과 정확한 관리자 작물 배치가 없는 식물은 미배정으로 계획합니다. dry-run의 모든 결과를 검토한 뒤에만 `--apply --confirm-plan <planHash>`로 해당 계획을 적용합니다. 적용 전 MongoDB/RDK의 기존 식물 ID·카메라·영역 집합은 같아야 하며, 불일치·계획 hash 변경·RDK CAS 충돌 시 작업을 거부합니다. 적용은 0600 백업 파일을 먼저 남기며 실패 시 양쪽 저장소 롤백을 시도합니다. RDK `GET /api/assignments` 및 `PUT /api/assignments/reconcile`는 `X-Admin-Key`로 보호됩니다. RDK 코드는 2026-10-27 `<tailscale-rdk-ip>:5001`의 `smartfarm-main.service`에 배포했으며, 서비스 active·`/api/availability` HTTP 200·비인증 `/api/assignments` HTTP 401을 확인했습니다. 실제 MongoDB/SQLite 식물 할당 변경이나 실데이터 reconciliation은 수행하지 않았습니다.
 
 주문 확인 모달은 BedLayout에서 주문 `productId`와 정확히 같은 노드를 맨 위에 표시합니다. 일치 칸이 없거나 다른 작물 칸을 선택하면 명시 경고를 표시하고, 관련 작물로 자동 대체하지 않습니다.
 
@@ -399,10 +399,10 @@ Content-Type: application/json
 운영 RDK 직접 확인:
 
 ```bash
-curl --noproxy "*" http://100.90.42.36:5001/api/availability
-curl --noproxy "*" -H 'X-Admin-Key: <ADMIN_API_KEY>' http://100.90.42.36:5001/api/cameras/c110-1/status
-curl --noproxy "*" -H 'X-Admin-Key: <ADMIN_API_KEY>' http://100.90.42.36:5001/api/cameras/c110-1/profile
-curl --noproxy "*" -X PUT -H 'X-Admin-Key: <ADMIN_API_KEY>' -H 'Content-Type: application/json' -d '{"fps":15}' http://100.90.42.36:5001/api/cameras/c110-1/profile
+curl --noproxy "*" http://<tailscale-rdk-ip>:5001/api/availability
+curl --noproxy "*" -H 'X-Admin-Key: <ADMIN_API_KEY>' http://<tailscale-rdk-ip>:5001/api/cameras/c110-1/status
+curl --noproxy "*" -H 'X-Admin-Key: <ADMIN_API_KEY>' http://<tailscale-rdk-ip>:5001/api/cameras/c110-1/profile
+curl --noproxy "*" -X PUT -H 'X-Admin-Key: <ADMIN_API_KEY>' -H 'Content-Type: application/json' -d '{"fps":15}' http://<tailscale-rdk-ip>:5001/api/cameras/c110-1/profile
 ```
 
 센서값 확인은 Render 백엔드 `GET /api/web/plants/:plantId/current`에 사용자 Bearer JWT로 요청합니다. 값이 없거나 오래됐으면 RDK 서비스 로그에서 `BACKEND_API_BASE`, `RDK_API_KEY`, `BACKEND_SENSOR_INTERVAL_SECONDS`, 센서 시리얼 상태를 확인합니다. Render에서 RDK 스트림 연결은 내부 Tailscale HTTP proxy를 거칩니다.

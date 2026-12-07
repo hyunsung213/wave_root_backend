@@ -6,6 +6,7 @@ const Command = require('../models/Command');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getEnv } = require('../config/env');
+const { safeEqual } = require('../utils/crypto');
 const { getStreamUrl, invalidateStreamUrlCache } = require('../utils/plant');
 const { fetchRdk } = require('../utils/rdkFetch');
 const SensorSnapshot = require('../models/SensorSnapshot');
@@ -38,7 +39,7 @@ const adminLogin = asyncHandler(async (req, res) => {
   const pwd = requireNonEmptyString(req.body.pwd, 'pwd');
   const { adminId, adminPwd, jwtSecret, jwtExpiresIn } = getEnv();
 
-  if (id !== adminId || pwd !== adminPwd) {
+  if (!safeEqual(id, adminId) || !safeEqual(pwd, adminPwd)) {
     throw new AppError('Administrator id or password is incorrect.', 401);
   }
   if (!jwtSecret) throw new AppError('JWT authentication is not configured.', 500);

@@ -11,7 +11,8 @@ const signup = asyncHandler(async (req, res) => {
     ? null
     : requireNonEmptyString(req.body.name, 'name', 80);
   const email = requireNonEmptyString(req.body.email, 'email', 254).toLowerCase();
-  const phone = req.body.phone === undefined || req.body.phone === null
+  const phone = req.body.phone === undefined || req.body.phone === null ||
+    (typeof req.body.phone === 'string' && req.body.phone.trim() === '')
     ? null
     : requireNonEmptyString(req.body.phone, 'phone', 30);
   const password = requireNonEmptyString(req.body.pwd, 'pwd');

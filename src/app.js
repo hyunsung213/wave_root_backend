@@ -6,6 +6,7 @@ const path = require('path');
 const { getEnv } = require('./config/env');
 const { errorHandler, notFound } = require('./middlewares/errorHandler');
 const { requestId } = require('./middlewares/requestId');
+const { eventUploadDirectory } = require('./middlewares/eventUpload');
 const mongoose = require('mongoose');
 const webUsersRouter = require('./routes/web/users');
 const webPlantsRouter = require('./routes/web/plants');
@@ -30,6 +31,12 @@ const allowedFrontendOrigins = new Set([
 ]);
 
 app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 app.use(requestId);
 app.use(cors((req, callback) => {
   const origin = req.header('Origin');
@@ -50,6 +57,7 @@ app.use('/api', rateLimit({
   legacyHeaders: false,
   message: { success: false, message: 'Too many requests. Please try again later.' }
 }));
+app.use('/uploads/events', express.static(eventUploadDirectory));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
 if (nodeEnv !== 'test') {
@@ -58,7 +66,7 @@ if (nodeEnv !== 'test') {
       timestamp: new Date().toISOString(),
       requestId: req.requestId,
       method: tokens.method(req, res),
-      path: req.path.replace(/^\/api\/web\/plants\/stream\/[^/]+$/, '/api/web/plants/stream/[redacted]'),
+      path: req.path.replace(/^\/api\/web\/plants\/(stream|preview)\/[^/]+$/, '/api/web/plants/$1/[redacted]'),
       status: Number(tokens.status(req, res)),
       responseTimeMs: Number(tokens['response-time'](req, res))
     })

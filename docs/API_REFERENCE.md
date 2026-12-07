@@ -878,7 +878,7 @@ RDK 내부 동작:
 백엔드는 아래 환경변수로 RDK 주소를 알아야 합니다.
 
 ```env
-RDK_STREAM_BASE_URL=http://100.90.42.36:5001
+RDK_STREAM_BASE_URL=http://<tailscale-rdk-ip>:5001
 RDK_STREAM_ADMIN_KEY=<스트림 할당 관리자 키>
 RDK_HTTP_PROXY_HOSTPORT=<render-private-tailscale-proxy-host>:1055
 PUBLIC_BASE_URL=https://<render-backend-host>

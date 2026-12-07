@@ -4,15 +4,13 @@ const Water = require('../models/Water');
 const Log = require('../models/Log');
 const Command = require('../models/Command');
 const SensorSnapshot = require('../models/SensorSnapshot');
-const fs = require('fs/promises');
-const path = require('path');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getEnv } = require('../config/env');
 const { findOwnedPlant, getStreamUrl } = require('../utils/plant');
 const { recordUserActivity } = require('../services/userActivity');
 const { requireNonEmptyString, requirePositiveInteger, getPositiveIntegerQuery } = require('../utils/validation');
-const { eventUploadDirectory } = require('../middlewares/eventUpload');
+const { removeEventImageByUrl } = require('../utils/eventFiles');
 const { SITE_CODES } = require('../config/farmSites');
 const { getPiCurrentSensor } = require('../services/piControlService');
 
@@ -62,21 +60,6 @@ function normalizeSensor(body) {
   };
   if (Number.isFinite(source.timestamp)) sensor.timestamp = source.timestamp;
   return sensor;
-}
-
-async function removeEventImage(imageUrl) {
-  if (!imageUrl) return;
-  try {
-    const parsed = new URL(imageUrl, 'http://localhost');
-    const filename = path.basename(parsed.pathname);
-    if (!filename || filename === '.' || filename === '..') return;
-    const target = path.resolve(eventUploadDirectory, filename);
-    const root = path.resolve(eventUploadDirectory) + path.sep;
-    if (!target.startsWith(root)) return;
-    await fs.unlink(target);
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.error('Failed to remove event image:', error);
-  }
 }
 
 function findRecentRecords(Model, plantIds, recordLimit, sort) {
@@ -218,7 +201,7 @@ const deletePlant = asyncHandler(async (req, res) => {
     throw new AppError('Resolve the active Y-Farm watering request before deleting this plant.', 409);
   }
   const events = await Event.find({ plantId: plant._id }).select('imageUrl').lean();
-  await Promise.all(events.map((event) => removeEventImage(event.imageUrl)));
+  await Promise.all(events.map((event) => removeEventImageByUrl(event.imageUrl, { ignoreErrors: true })));
   await Promise.all([
     Event.deleteMany({ plantId: plant._id }),
     Log.deleteMany({ plantId: plant._id }),

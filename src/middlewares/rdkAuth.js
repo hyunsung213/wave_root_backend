@@ -1,6 +1,6 @@
-const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 const { getEnv } = require('../config/env');
+const { safeEqual } = require('../utils/crypto');
 
 function requireRdkKey(req, _res, next) {
   const { nodeEnv, rdkApiKey } = getEnv();
@@ -16,8 +16,7 @@ function requireRdkKey(req, _res, next) {
   }
 
   const supplied = req.get('x-rdk-api-key') || req.get('authorization')?.replace(/^Bearer\s+/i, '');
-  if (!supplied || supplied.length !== rdkApiKey.length
-    || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(rdkApiKey))) {
+  if (!supplied || !safeEqual(supplied, rdkApiKey)) {
     return next(new AppError('RDK authentication failed.', 401));
   }
   return next();
